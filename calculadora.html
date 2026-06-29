@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Avançado - Cama de Cavalo</title>
+    <!-- Importação da biblioteca de gráficos Chart.js -->
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f3;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .wrapper {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        h1 {
+            text-align: center;
+            color: #1b4d3e;
+            margin-bottom: 30px;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        @media (max-width: 768px) {
+            .grid-container { grid-template-columns: 1fr; }
+        }
+        .panel-inputs {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 15px;
+            background-color: white;
+        }
+        button {
+            width: 100%;
+            background-color: #1b4d3e;
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 15px;
+        }
+        button:hover {
+            background-color: #113327;
+        }
+        .panel-outputs {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .results-box {
+            background: #f0fdf4;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid #16a34a;
+            margin-bottom: 20px;
+        }
+        .results-box h3 {
+            margin-top: 0;
+            color: #14532d;
+        }
+        .res-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 15px;
+            border-bottom: 1px dashed #bbf7d0;
+            padding-bottom: 4px;
+        }
+        .bold {
+            font-weight: bold;
+            color: #15803d;
+        }
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+            background: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <h1>Simulador de Custos: Cama de Cavalo 2.1</h1>
+    
+    <div class="grid-container">
+        <!-- PAINEL DE ENTRADAS -->
+        <div class="panel-inputs">
+            <div class="form-group">
+                <label for="material">Tipo de Material:</label>
+                <select id="material" onchange="ajustarParametrosMaterial()">
+                    <option value="maravalha">Maravalha (Fardos Prensados)</option>
+                    <option value="serragem">Serragem / Pó de Serra</option>
+                    <option value="palha">Palha de Arroz</option>
+                    <option value="coco">Fibra de Coco (Blocos/Fardos)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="cavalos">Número de Cavalos (Baias):</label>
+                <input type="number" id="cavalos" value="2" min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="comprimento">Dimensões da Baia (Comprimento x Largura em metros):</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="number" id="comprimento" value="4.0" step="0.1" placeholder="Comp.">
+                    <input type="number" id="largura" value="4.0" step="0.1" placeholder="Larg.">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="espessura">Espessura Desejada da Cama (cm):</label>
+                <input type="number" id="espessura" value="15" min="5">
+            </div>
+
+            <div class="form-group">
+                <label for="volumeSaco">Volume Comercial por Embalagem Expandida (Litros):</label>
+                <input type="number" id="volumeSaco" value="150" min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="reposicao">Consumo de Reposição Mensal (Sacos por cavalo):</label>
+                <input type="number" id="reposicao" value="25" min="0">
+            </div>
+
+            <div class="form-group">
+                <label for="preco">Preço Unitário da Embalagem (R$):</label>
+                <input type="number" id="preco" value="35.00" step="0.01">
+            </div>
+
+            <button onclick="calcularSimulacao()">Atualizar Projeção</button>
+        </div>
+
+        <!-- PAINEL DE RESULTADOS -->
+        <div class="panel-outputs">
+            <div class="results-box" id="resultados">
+                <h3>Resumo Financeiro e Mão de Obra</h3>
+                <div class="res-row"><span>Área Total Coberta:</span> <span id="resArea" class="bold">0</span> m²</div>
+                <div class="res-row"><span>Volume Inicial Requerido:</span> <span id="resVolume" class="bold">0</span> m³</div>
+                <div class="res-row"><span>Fardos para Montagem Inicial:</span> <span id="resSacosIniciais" class="bold">0 fardos</span></div>
+                <div class="res-row"><span>Investimento Inicial:</span> <span id="resCustoInicial" class="bold">R$ 0,00</span></div>
+                <div class="res-row"><span>Fardos p/ Mês (Manutenção):</span> <span id="resSacosMensais" class="bold">0 fardos</span></div>
+                <div class="res-row"><span>Custo Mensal de Reposição:</span> <span id="resCustoMensal" class="bold">R$ 0,00</span></div>
+            </div>
+
+            <!-- Contentor do Gráfico -->
+            <div class="chart-container">
+                <canvas id="graficoProjecao"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let meuGrafico = null;
+
+function ajustarParametrosMaterial() {
+    const material = document.getElementById('material').value;
+    
+    if (material === 'maravalha') {
+        document.getElementById('volumeSaco').value = 150;
+        document.getElementById('reposicao').value = 25;
+        document.getElementById('preco').value = 35.00;
+    } else if (material === 'serragem') {
+        document.getElementById('volumeSaco').value = 120;
+        document.getElementById('reposicao').value = 30;
+        document.getElementById('preco').value = 25.00;
+    } else if (material === 'palha') {
+        document.getElementById('volumeSaco').value = 200;
+        document.getElementById('reposicao').value = 20;
+        document.getElementById('preco').value = 20.00;
+    } else if (material === 'coco') {
+        // Valores médios estimados para blocos de fibra de coco que expandem com água ou fardos secos
+        document.getElementById('volumeSaco').value = 180; // Rendimento médio em litros após expansão
+        document.getElementById('reposicao').value = 15;  // Alta retenção, exige menos fardos de reposição
+        document.getElementById('preco').value = 45.00;   // Preço médio geralmente mais elevado por unidade
+    }
+    calcularSimulacao();
+}
+
+function calcularSimulacao() {
+    const cavalos = parseInt(document.getElementById('cavalos').value) || 1;
+    const comprimento = parseFloat(document.getElementById('comprimento').value) || 0;
+    const largura = parseFloat(document.getElementById('largura').value) || 0;
+    const espessuraCm = parseFloat(document.getElementById('espessura').value) || 0;
+    const volumeSacoLitros = parseFloat(document.getElementById('volumeSaco').value) || 1;
+    const reposicaoMensalSacos = parseFloat(document.getElementById('reposicao').value) || 0;
+    const precoSaco = parseFloat(document.getElementById('preco').value) || 0;
+
+    const areaUnica = comprimento * largura;
+    const areaTotal = areaUnica * cavalos;
+    const volumeTotalM3 = areaTotal * (espessuraCm / 100);
+    const volumeSacoM3 = volumeSacoLitros / 1000;
+
+    const sacosIniciais = Math.ceil(volumeTotalM3 / volumeSacoM3);
+    const custoInicial = sacosIniciais * precoSaco;
+    
+    const sacosMensaisTotais = reposicaoMensalSacos * cavalos;
+    const custoMensal = sacosMensaisTotais * precoSaco;
+
+    document.getElementById('resArea').innerText = areaTotal.toFixed(1);
+    document.getElementById('resVolume').innerText = volumeTotalM3.toFixed(1);
+    document.getElementById('resSacosIniciais').innerText = sacosIniciais + ' un';
+    document.getElementById('resCustoInicial').innerText = 'R$ ' + custoInicial.toFixed(2).replace('.', ',');
+    document.getElementById('resSacosMensais').innerText = sacosMensaisTotais + ' un';
+    document.getElementById('resCustoMensal').innerText = 'R$ ' + custoMensal.toFixed(2).replace('.', ',');
+
+    let mesesLabels = ['Montagem Inicial'];
+    let dadosCustosAcumulados = [custoInicial];
+    
+    let custoAcumulado = custoInicial;
+    for (let i = 1; i <= 12; i++) {
+        mesesLabels.push('Mês ' + i);
+        custoAcumulado += custoMensal;
+        dadosCustosAcumulados.push(custoAcumulado);
+    }
+
